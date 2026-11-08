@@ -14,13 +14,13 @@ import (
 
 func TestNewCopiesCompleteVectorSet(t *testing.T) {
 	values := [][]float32{{1, 2}, {3, 4}}
-	oracle, err := exact.New(values, 2, vector.MetricL2Squared, 2)
+	searcher, err := exact.New(values, 2, vector.MetricL2Squared, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
 	values[0][0] = 100
 	stored := make([]float32, 2)
-	if err := oracle.Store().ReadVectorInto(context.Background(), 0, stored); err != nil {
+	if err := searcher.Store().ReadVectorInto(context.Background(), 0, stored); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(stored, []float32{1, 2}) {
@@ -29,19 +29,19 @@ func TestNewCopiesCompleteVectorSet(t *testing.T) {
 }
 
 func TestNewFromPreparedStore(t *testing.T) {
-	calculator, err := vector.NewCalculator(2, vector.MetricCosine)
+	space, err := vector.NewSpace(2, vector.MetricCosine)
 	if err != nil {
 		t.Fatal(err)
 	}
-	store, err := memorystore.New(calculator, [][]float32{{1, 0}, {0, 1}})
+	store, err := memorystore.New(space, [][]float32{{1, 0}, {0, 1}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	oracle, err := exact.NewFromPreparedStore(store, 2)
+	searcher, err := exact.NewFromPreparedStore(store, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := oracle.Search(context.Background(), []float32{1, 0}, 2, exact.Options{})
+	result, err := searcher.Search(context.Background(), []float32{1, 0}, 2, exact.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestNewFromPreparedStore(t *testing.T) {
 }
 
 func TestSearchFiltersOrdersAndCounts(t *testing.T) {
-	oracle, err := exact.New([][]float32{{2, 0}, {1, 0}, {-1, 0}, {4, 0}}, 2, vector.MetricL2Squared, 4)
+	searcher, err := exact.New([][]float32{{2, 0}, {1, 0}, {-1, 0}, {4, 0}}, 2, vector.MetricL2Squared, 4)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestSearchFiltersOrdersAndCounts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := oracle.Search(context.Background(), []float32{0, 0}, 3, exact.Options{ResultFilter: filter})
+	result, err := searcher.Search(context.Background(), []float32{0, 0}, 3, exact.Options{ResultFilter: filter})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,23 +73,23 @@ func TestSearchFiltersOrdersAndCounts(t *testing.T) {
 }
 
 func TestSearchValidationCancellationAndVisitLimit(t *testing.T) {
-	oracle, err := exact.New([][]float32{{0, 0}, {1, 0}, {2, 0}}, 2, vector.MetricL2Squared, 3)
+	searcher, err := exact.New([][]float32{{0, 0}, {1, 0}, {2, 0}}, 2, vector.MetricL2Squared, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := oracle.Search(context.Background(), []float32{0, 0}, 2, exact.Options{VisitLimit: 1})
+	result, err := searcher.Search(context.Background(), []float32{0, 0}, 2, exact.Options{VisitLimit: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !result.Incomplete || result.Stats.Termination != exact.TerminationVisitLimit || result.Stats.VisitedNodes != 1 {
 		t.Fatalf("limited result = %+v", result)
 	}
-	if _, err := oracle.Search(context.Background(), []float32{0, 0}, 1, exact.Options{ResultFilter: vector.NewFullBitSet(2)}); !errors.Is(err, vector.ErrResultFilterSizeMismatch) {
+	if _, err := searcher.Search(context.Background(), []float32{0, 0}, 1, exact.Options{ResultFilter: vector.NewFullBitSet(2)}); !errors.Is(err, vector.ErrResultFilterSizeMismatch) {
 		t.Fatalf("filter size error = %v", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := oracle.Search(ctx, []float32{0, 0}, 1, exact.Options{}); !errors.Is(err, context.Canceled) {
+	if _, err := searcher.Search(ctx, []float32{0, 0}, 1, exact.Options{}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled error = %v", err)
 	}
 }
@@ -101,12 +101,12 @@ func (f invalidCountFilter) AllowedOrdinalCount() int   { return f.count }
 func (f invalidCountFilter) TotalOrdinalCount() uint32  { return 3 }
 
 func TestSearchRejectsInvalidFilterCardinality(t *testing.T) {
-	oracle, err := exact.New([][]float32{{0, 0}, {1, 0}, {2, 0}}, 2, vector.MetricL2Squared, 3)
+	searcher, err := exact.New([][]float32{{0, 0}, {1, 0}, {2, 0}}, 2, vector.MetricL2Squared, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, count := range []int{-1, 4} {
-		if _, err := oracle.Search(context.Background(), []float32{0, 0}, 1, exact.Options{ResultFilter: invalidCountFilter{count: count}}); !errors.Is(err, exact.ErrInvalidOptions) {
+		if _, err := searcher.Search(context.Background(), []float32{0, 0}, 1, exact.Options{ResultFilter: invalidCountFilter{count: count}}); !errors.Is(err, exact.ErrInvalidOptions) {
 			t.Fatalf("allowed count %d error = %v", count, err)
 		}
 	}
@@ -118,12 +118,12 @@ func TestSearchMatchesFullSort(t *testing.T) {
 	for i := range vectors {
 		vectors[i] = []float32{rand.Float32()*20 - 10, rand.Float32()*20 - 10}
 	}
-	oracle, err := exact.New(vectors, 2, vector.MetricL2Squared, 20)
+	searcher, err := exact.New(vectors, 2, vector.MetricL2Squared, 20)
 	if err != nil {
 		t.Fatal(err)
 	}
 	query := []float32{1.5, -2.5}
-	result, err := oracle.Search(context.Background(), query, 17, exact.Options{})
+	result, err := searcher.Search(context.Background(), query, 17, exact.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

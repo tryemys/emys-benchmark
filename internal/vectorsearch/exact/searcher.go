@@ -1,4 +1,5 @@
-// Package exact provides an immutable exact-search oracle for vector benchmarks.
+// Package exact provides exhaustive nearest-neighbor search for vector
+// benchmarks.
 package exact
 
 import (
@@ -34,72 +35,73 @@ type Result struct {
 	Incomplete bool
 }
 
-// Oracle performs an exact scan over an immutable prepared vector store.
-type Oracle struct {
-	store      vector.PreparedVectorStore
-	calculator vector.Calculator
-	maxK       int
+// Searcher finds nearest vectors by scanning every eligible row in an immutable
+// prepared vector store. It is a correctness baseline for approximate search.
+type Searcher struct {
+	store vector.PreparedVectorStore
+	space vector.Space
+	maxK  int
 }
 
-// New prepares and copies the complete vector set into an immutable oracle.
-func New(vectors [][]float32, dimensions int, metric vector.Metric, maxK int) (*Oracle, error) {
-	calculator, err := vector.NewCalculator(dimensions, metric)
+// New prepares and copies the complete vector set into an immutable Searcher.
+func New(vectors [][]float32, dimensions int, metric vector.Metric, maxK int) (*Searcher, error) {
+	space, err := vector.NewSpace(dimensions, metric)
 	if err != nil {
 		return nil, err
 	}
-	store, err := newPreparedStore(calculator, vectors)
+	store, err := newPreparedStore(space, vectors)
 	if err != nil {
 		return nil, err
 	}
 	return NewFromPreparedStore(store, maxK)
 }
 
-// NewFromPreparedStore constructs an oracle over a complete immutable store.
-func NewFromPreparedStore(store vector.PreparedVectorStore, maxK int) (*Oracle, error) {
+// NewFromPreparedStore constructs a Searcher over a complete immutable store.
+func NewFromPreparedStore(store vector.PreparedVectorStore, maxK int) (*Searcher, error) {
 	if store == nil {
 		return nil, ErrInvalidOptions
 	}
 	if maxK <= 0 {
 		return nil, fmt.Errorf("%w: got %d", vector.ErrInvalidK, maxK)
 	}
-	calculator, err := vector.NewCalculator(store.Dimensions(), store.Metric())
+	space, err := vector.NewSpace(store.Dimensions(), store.Metric())
 	if err != nil {
 		return nil, err
 	}
-	if calculator.Normalization() != store.Normalization() {
+	if space.Normalization() != store.Normalization() {
 		return nil, ErrInvalidOptions
 	}
-	return &Oracle{store: store, calculator: calculator, maxK: maxK}, nil
+	return &Searcher{store: store, space: space, maxK: maxK}, nil
 }
 
 // Search returns the exact nearest vectors in distance and ordinal order.
-func (o *Oracle) Search(ctx context.Context, query []float32, k int, options Options) (Result, error) {
+func (s *Searcher) Search(ctx context.Context, query []float32, k int, options Options) (Result, error) {
 	if ctx == nil {
 		return Result{}, vector.ErrNilContext
 	}
 	if err := ctx.Err(); err != nil {
 		return Result{}, err
 	}
-	if k <= 0 || k > o.maxK {
-		return Result{}, fmt.Errorf("%w: got %d, max %d", vector.ErrInvalidK, k, o.maxK)
+	if k <= 0 || k > s.maxK {
+		return Result{}, fmt.Errorf("%w: got %d, max %d", vector.ErrInvalidK, k, s.maxK)
 	}
 	if options.VisitLimit < 0 {
 		return Result{}, ErrInvalidOptions
 	}
-	preparedQuery, err := o.calculator.Prepare(query)
+	preparedQuery, err := s.space.Prepare(query)
 	if err != nil {
 		return Result{}, err
 	}
-	allowedCount, err := allowedCount(o.store.Len(), options.ResultFilter)
+	allowedCount, err := allowedCount(s.store.Len(), options.ResultFilter)
 	if err != nil {
 		return Result{}, err
 	}
 
 	topK := newTopK(min(k, allowedCount))
 	stats := Stats{Termination: TerminationComplete}
-	value := make([]float32, o.store.Dimensions())
+	value := make([]float32, s.store.Dimensions())
 	incomplete := false
-	for row := range o.store.Len() {
+	for row := range s.store.Len() {
 		if options.VisitLimit > 0 && stats.VisitedNodes >= options.VisitLimit {
 			stats.Termination = TerminationVisitLimit
 			incomplete = true
@@ -114,10 +116,10 @@ func (o *Oracle) Search(ctx context.Context, query []float32, k int, options Opt
 			stats.RejectedNodes++
 			continue
 		}
-		if err := o.store.ReadVectorInto(ctx, ordinal, value); err != nil {
+		if err := s.store.ReadVectorInto(ctx, ordinal, value); err != nil {
 			return Result{}, err
 		}
-		distance := o.calculator.DistancePrepared(preparedQuery, value)
+		distance := s.space.DistancePreparedVector(preparedQuery, value)
 		stats.DistanceComputations++
 		topK.add(vector.Hit{Ordinal: ordinal, Distance: distance})
 	}
@@ -127,35 +129,35 @@ func (o *Oracle) Search(ctx context.Context, query []float32, k int, options Opt
 	return Result{Hits: topK.results(), Stats: stats, Incomplete: incomplete}, nil
 }
 
-// Len returns the number of vectors searched by the oracle.
-func (o *Oracle) Len() int { return o.store.Len() }
+// Len returns the number of vectors searched.
+func (s *Searcher) Len() int { return s.store.Len() }
 
-// Store returns the immutable prepared store used by the oracle.
-func (o *Oracle) Store() vector.PreparedVectorStore { return o.store }
+// Store returns the immutable prepared store used by exhaustive search.
+func (s *Searcher) Store() vector.PreparedVectorStore { return s.store }
 
 type preparedStore struct {
-	calculator vector.Calculator
-	values     []float32
+	space  vector.Space
+	values []float32
 }
 
-func newPreparedStore(calculator vector.Calculator, values [][]float32) (*preparedStore, error) {
-	flat := make([]float32, len(values)*calculator.Dimensions())
+func newPreparedStore(space vector.Space, values [][]float32) (*preparedStore, error) {
+	flat := make([]float32, len(values)*space.Dimensions())
 	for row, value := range values {
-		start := row * calculator.Dimensions()
-		if err := calculator.PrepareInto(flat[start:start+calculator.Dimensions()], value); err != nil {
+		start := row * space.Dimensions()
+		if err := space.PrepareInto(flat[start:start+space.Dimensions()], value); err != nil {
 			return nil, err
 		}
 	}
-	return &preparedStore{calculator: calculator, values: flat}, nil
+	return &preparedStore{space: space, values: flat}, nil
 }
 
-func (s *preparedStore) Len() int { return len(s.values) / s.calculator.Dimensions() }
+func (s *preparedStore) Len() int { return len(s.values) / s.space.Dimensions() }
 
-func (s *preparedStore) Dimensions() int { return s.calculator.Dimensions() }
+func (s *preparedStore) Dimensions() int { return s.space.Dimensions() }
 
-func (s *preparedStore) Metric() vector.Metric { return s.calculator.Metric() }
+func (s *preparedStore) Metric() vector.Metric { return s.space.Metric() }
 
-func (s *preparedStore) Normalization() vector.Normalization { return s.calculator.Normalization() }
+func (s *preparedStore) Normalization() vector.Normalization { return s.space.Normalization() }
 
 func (s *preparedStore) ReadVectorInto(ctx context.Context, ordinal vector.Ordinal, dst []float32) error {
 	if ctx == nil {
