@@ -7,14 +7,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	bleveapi "github.com/blevesearch/bleve/v2"
+	"github.com/blevesearch/bleve/v2"
 	"github.com/blevesearch/bleve/v2/search/query"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/harness"
+	"github.com/tryemys/emys-benchmarks/internal/harness"
 )
 
 type Adapter struct {
-	idx bleveapi.Index
+	idx bleve.Index
 	dir string
 }
 
@@ -27,9 +27,9 @@ func (a *Adapter) Open(_ context.Context, dir string) error {
 	if err := os.RemoveAll(a.dir); err != nil {
 		return fmt.Errorf("reset bleve index dir: %w", err)
 	}
-	mapping := bleveapi.NewIndexMapping()
+	mapping := bleve.NewIndexMapping()
 	mapping.DefaultAnalyzer = "en"
-	idx, err := bleveapi.New(a.dir, mapping)
+	idx, err := bleve.New(a.dir, mapping)
 	if err != nil {
 		return fmt.Errorf("bleve.New: %w", err)
 	}
@@ -54,7 +54,7 @@ func (a *Adapter) Search(_ context.Context, q harness.Query) ([]harness.SearchHi
 	if err != nil {
 		return nil, err
 	}
-	req := bleveapi.NewSearchRequestOptions(bq, q.K, 0, false)
+	req := bleve.NewSearchRequestOptions(bq, q.K, 0, false)
 	res, err := a.idx.Search(req)
 	if err != nil {
 		return nil, err
@@ -69,15 +69,15 @@ func (a *Adapter) Search(_ context.Context, q harness.Query) ([]harness.SearchHi
 func (a *Adapter) buildQuery(q harness.Query) (query.Query, error) {
 	switch q.Kind {
 	case "", harness.QueryKindText, harness.QueryKindTerm:
-		mq := bleveapi.NewMatchQuery(q.Text)
+		mq := bleve.NewMatchQuery(q.Text)
 		mq.SetField("body")
 		return mq, nil
 	case harness.QueryKindPhrase:
-		pq := bleveapi.NewMatchPhraseQuery(q.Text)
+		pq := bleve.NewMatchPhraseQuery(q.Text)
 		pq.SetField("body")
 		return pq, nil
 	case harness.QueryKindPrefix:
-		pq := bleveapi.NewPrefixQuery(strings.ToLower(q.Text))
+		pq := bleve.NewPrefixQuery(strings.ToLower(q.Text))
 		pq.SetField("body")
 		return pq, nil
 	case harness.QueryKindBoolean:
@@ -88,7 +88,7 @@ func (a *Adapter) buildQuery(q harness.Query) (query.Query, error) {
 }
 
 func buildBleveBooleanQuery(spec *harness.BoolQuery) (query.Query, error) {
-	bq := bleveapi.NewBooleanQuery()
+	bq := bleve.NewBooleanQuery()
 	if spec == nil {
 		return bq, nil
 	}
@@ -114,15 +114,15 @@ func buildBleveBooleanQuery(spec *harness.BoolQuery) (query.Query, error) {
 func buildBleveAtom(atom harness.Atom) (query.Query, error) {
 	switch atom.Kind {
 	case "", harness.QueryKindText, harness.QueryKindTerm:
-		mq := bleveapi.NewMatchQuery(atom.Text)
+		mq := bleve.NewMatchQuery(atom.Text)
 		mq.SetField("body")
 		return mq, nil
 	case harness.QueryKindPhrase:
-		pq := bleveapi.NewMatchPhraseQuery(atom.Text)
+		pq := bleve.NewMatchPhraseQuery(atom.Text)
 		pq.SetField("body")
 		return pq, nil
 	case harness.QueryKindPrefix:
-		pq := bleveapi.NewPrefixQuery(strings.ToLower(atom.Text))
+		pq := bleve.NewPrefixQuery(strings.ToLower(atom.Text))
 		pq.SetField("body")
 		return pq, nil
 	default:

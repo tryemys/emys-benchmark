@@ -1,6 +1,6 @@
 goos: darwin
 goarch: arm64
-pkg: github.com/dariasmyr/fts-engine/v2/pkg/semantic/persistence
+pkg: pkg/semantic/persistence
 cpu: Apple M5 Pro
 BenchmarkPersistenceCorpus/Load-15         	       1	1224314000 ns/op	964728744 B/op	  741104 allocs/op
 PASS
@@ -24,7 +24,7 @@ PASS
            925877400  peak memory footprint
 goos: darwin
 goarch: arm64
-pkg: github.com/dariasmyr/fts-engine/v2/pkg/semantic/persistence
+pkg: pkg/semantic/persistence
 cpu: Apple M5 Pro
 BenchmarkPersistenceCorpus/Load-15         	       1	1131266292 ns/op	964635344 B/op	  741118 allocs/op
 PASS
@@ -48,7 +48,7 @@ PASS
            925795480  peak memory footprint
 goos: darwin
 goarch: arm64
-pkg: github.com/dariasmyr/fts-engine/v2/pkg/semantic/persistence
+pkg: pkg/semantic/persistence
 cpu: Apple M5 Pro
 BenchmarkPersistenceCorpus/Load-15         	       1	1132593417 ns/op	964718120 B/op	  741092 allocs/op
 PASS
@@ -72,7 +72,7 @@ PASS
            925598872  peak memory footprint
 goos: darwin
 goarch: arm64
-pkg: github.com/dariasmyr/fts-engine/v2/pkg/semantic/persistence
+pkg: pkg/semantic/persistence
 cpu: Apple M5 Pro
 BenchmarkPersistenceCorpus/Load-15         	       1	1128387750 ns/op	964515520 B/op	  741099 allocs/op
 PASS
@@ -96,7 +96,7 @@ PASS
            925631664  peak memory footprint
 goos: darwin
 goarch: arm64
-pkg: github.com/dariasmyr/fts-engine/v2/pkg/semantic/persistence
+pkg: pkg/semantic/persistence
 cpu: Apple M5 Pro
 BenchmarkPersistenceCorpus/Load-15         	       1	1133586250 ns/op	965220488 B/op	  741132 allocs/op
 PASS

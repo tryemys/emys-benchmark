@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dariasmyr/fts-engine/v2/pkg/embedding"
-	"github.com/dariasmyr/fts-engine/v2/pkg/semantic/service"
-	"github.com/dariasmyr/fts-engine/v2/pkg/vector"
+	"github.com/tryemys/emys/v2/pkg/embedding"
+	"github.com/tryemys/emys/v2/pkg/semantic/service"
+	"github.com/tryemys/emys/v2/pkg/vector"
 )
 
 // Reference pairs a verified semantic-dataset export with its original texts.

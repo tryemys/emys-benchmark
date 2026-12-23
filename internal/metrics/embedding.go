@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/harness"
-	"github.com/dariasmyr/fts-engine/v2/pkg/embedding"
+	"github.com/tryemys/emys-benchmarks/internal/harness"
+	"github.com/tryemys/emys/v2/pkg/embedding"
 )
 
 // EmbeddingClient collects client latency without retaining inputs or provider errors.

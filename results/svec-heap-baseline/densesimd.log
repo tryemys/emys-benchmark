@@ -1,6 +1,6 @@
 goos: darwin
 goarch: arm64
-pkg: github.com/dariasmyr/fts-engine/v2/pkg/vector/store
+pkg: pkg/vector/store
 cpu: Apple M5 Pro
 BenchmarkDenseDistances/cosine/dimensions=768/scalar-15  	 1325390	       225.0 ns/op	       0 B/op	       0 allocs/op
 BenchmarkDenseDistances/cosine/dimensions=768/scalar-15  	 1349145	       216.2 ns/op	       0 B/op	       0 allocs/op
@@ -13,4 +13,4 @@ BenchmarkDenseDistances/cosine/dimensions=768/batch=4-15 	  900393	       333.9 
 BenchmarkDenseDistances/cosine/dimensions=768/batch=4-15 	  898426	       333.7 ns/op	       0 B/op	       0 allocs/op
 BenchmarkDenseDistances/cosine/dimensions=768/batch=4-15 	  895042	       334.1 ns/op	       0 B/op	       0 allocs/op
 PASS
-ok  	github.com/dariasmyr/fts-engine/v2/pkg/vector/store	3.339s
+ok  	pkg/vector/store	3.339s

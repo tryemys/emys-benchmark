@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/harness"
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/quality"
+	"github.com/tryemys/emys-benchmarks/internal/harness"
+	"github.com/tryemys/emys-benchmarks/internal/quality"
 )
 
 func TestLoadWikiTypedBuildsAllQueryGroups(t *testing.T) {

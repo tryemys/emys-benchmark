@@ -9,14 +9,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/adapters/bleve"
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/adapters/bluge"
-	benchftsengine "github.com/dariasmyr/fts-engine/v2/benchmarks/adapters/ftsengine"
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/adapters/mock"
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/dataset"
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/harness"
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/metrics"
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/quality"
+	"github.com/tryemys/emys-benchmarks/adapters/bleve"
+	"github.com/tryemys/emys-benchmarks/adapters/bluge"
+	"github.com/tryemys/emys-benchmarks/adapters/emys"
+	"github.com/tryemys/emys-benchmarks/adapters/mock"
+	"github.com/tryemys/emys-benchmarks/internal/dataset"
+	"github.com/tryemys/emys-benchmarks/internal/harness"
+	"github.com/tryemys/emys-benchmarks/internal/metrics"
+	"github.com/tryemys/emys-benchmarks/internal/quality"
 )
 
 type config struct {
@@ -75,7 +75,7 @@ func parseFlags(args []string) (config, error) {
 	fs.SetOutput(os.Stderr)
 
 	var (
-		engines       = fs.String("engines", "fts-engine", "comma-separated engine list")
+		engines       = fs.String("engines", "emys", "comma-separated engine list")
 		dataset       = fs.String("dataset", "synthetic", "dataset name")
 		k             = fs.Int("k", 10, "top-k results")
 		out           = fs.String("out", "", "JSON output path")
@@ -104,12 +104,12 @@ func parseFlags(args []string) (config, error) {
 		rarePool      = fs.Int("rare-pool", 5000, "number of lowest-DF terms with DF >= 2 in the rare query pool")
 		prefixMinExp  = fs.Int("prefix-min-expand", 2, "minimum number of term expansions for generated prefix queries")
 		prefixMaxExp  = fs.Int("prefix-max-expand", 32, "maximum number of term expansions for generated prefix queries")
-		index         = fs.String("index", "slicedradix", "fts-engine index: slicedradix|hamt|flat")
-		scorer        = fs.String("scorer", "bm25", "fts-engine scorer: none|bm25|tfidf")
-		lang          = fs.String("lang", "en", "fts-engine analysis preset: en|ru|multi|observability|none")
-		filter        = fs.String("filter", "none", "fts-engine filter: none|bloom|cuckoo|ribbon")
-		persist       = fs.String("persist", "snapshot", "fts-engine persistence: none|snapshot|segment")
-		diagnostics   = fs.Bool("diagnostics", false, "enable fts-engine search diagnostics")
+		index         = fs.String("index", "slicedradix", "emys index: slicedradix|hamt|flat")
+		scorer        = fs.String("scorer", "bm25", "emys scorer: none|bm25|tfidf")
+		lang          = fs.String("lang", "en", "emys analysis preset: en|ru|multi|observability|none")
+		filter        = fs.String("filter", "none", "emys filter: none|bloom|cuckoo|ribbon")
+		persist       = fs.String("persist", "snapshot", "emys persistence: none|snapshot|segment")
+		diagnostics   = fs.Bool("diagnostics", false, "enable emys search diagnostics")
 	)
 
 	if err := fs.Parse(args); err != nil {
@@ -195,7 +195,7 @@ func (c config) validate() error {
 	if err := validateDatasetConfig(c); err != nil {
 		return err
 	}
-	if err := validateFTSEngineConfig(c); err != nil {
+	if err := validateEmysConfig(c); err != nil {
 		return err
 	}
 	return nil
@@ -441,8 +441,8 @@ func buildEngineWithConfig(name string, cfg config) (harness.Engine, error) {
 	switch name {
 	case "mock":
 		return mock.New(), nil
-	case "fts-engine":
-		return benchftsengine.New(benchftsengine.Config{
+	case "emys":
+		return emys.New(emys.Config{
 			Index:       cfg.Index,
 			Scorer:      cfg.Scorer,
 			Lang:        cfg.Lang,
@@ -459,7 +459,7 @@ func buildEngineWithConfig(name string, cfg config) (harness.Engine, error) {
 	}
 }
 
-func validateFTSEngineConfig(cfg config) error {
+func validateEmysConfig(cfg config) error {
 	switch cfg.Index {
 	case "slicedradix", "hamt", "flat":
 	default:

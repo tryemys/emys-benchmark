@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/harness"
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/quality"
+	"github.com/tryemys/emys-benchmarks/internal/harness"
+	"github.com/tryemys/emys-benchmarks/internal/quality"
 )
 
 func TestWriteJSONStableSchema(t *testing.T) {
 	rep := &harness.Report{
-		Engine:        "fts-engine",
+		Engine:        "emys",
 		NumDocs:       2,
 		NumQueries:    3,
 		IndexBuildDur: 2 * time.Second,
@@ -62,7 +62,7 @@ func TestWriteJSONStableSchema(t *testing.T) {
 	got := out.String()
 	checks := []string{
 		`"schema_version": "benchmarks.v1alpha2"`,
-		`"engine": "fts-engine"`,
+		`"engine": "emys"`,
 		`"dataset": {`,
 		`"name": "synthetic"`,
 		`"batch_size": 1000`,
@@ -87,9 +87,9 @@ func TestWriteJSONStableSchema(t *testing.T) {
 
 func TestWriteTableGroupsByQueryClass(t *testing.T) {
 	recs := []Record{
-		{Engine: "fts-engine", QueryClass: "phrase", Index: IndexStats{BuildDurationMS: 1000, DocsPerSec: 100}, Latency: LatencyStats{P50MS: 1, P95MS: 2, P99MS: 3, QPS: 10}},
+		{Engine: "emys", QueryClass: "phrase", Index: IndexStats{BuildDurationMS: 1000, DocsPerSec: 100}, Latency: LatencyStats{P50MS: 1, P95MS: 2, P99MS: 3, QPS: 10}},
 		{Engine: "bleve", QueryClass: "term", Index: IndexStats{BuildDurationMS: 1000, DocsPerSec: 100}, Latency: LatencyStats{P50MS: 1, P95MS: 2, P99MS: 3, QPS: 10}},
-		{Engine: "fts-engine", QueryClass: "term", Index: IndexStats{BuildDurationMS: 1000, DocsPerSec: 100, RetainedHeap: &HeapStats{AllocBytes: 12_300_000, Objects: 456}}, Latency: LatencyStats{P50MS: 1, P95MS: 2, P99MS: 3, QPS: 10}},
+		{Engine: "emys", QueryClass: "term", Index: IndexStats{BuildDurationMS: 1000, DocsPerSec: 100, RetainedHeap: &HeapStats{AllocBytes: 12_300_000, Objects: 456}}, Latency: LatencyStats{P50MS: 1, P95MS: 2, P99MS: 3, QPS: 10}},
 		{Engine: "bleve", QueryClass: "phrase", Index: IndexStats{BuildDurationMS: 1000, DocsPerSec: 100}, Latency: LatencyStats{P50MS: 1, P95MS: 2, P99MS: 3, QPS: 10}},
 	}
 
@@ -107,9 +107,9 @@ func TestWriteTableGroupsByQueryClass(t *testing.T) {
 		"12.3",
 		"456",
 		"term      bleve",
-		"term      fts-engine",
+		"term      emys",
 		"\n\nphrase    bleve",
-		"phrase    fts-engine",
+		"phrase    emys",
 	}
 	for _, check := range checks {
 		if !strings.Contains(got, check) {

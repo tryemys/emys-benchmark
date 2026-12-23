@@ -5,8 +5,8 @@ import (
 	"context"
 	"flag"
 
-	"github.com/dariasmyr/fts-engine/integrations/llamacpp"
-	"github.com/dariasmyr/fts-engine/v2/pkg/embedding"
+	"github.com/tryemys/emys/v2/integrations/llamacpp"
+	"github.com/tryemys/emys/v2/pkg/embedding"
 )
 
 // Register returns a factory that discovers the model after flag parsing.

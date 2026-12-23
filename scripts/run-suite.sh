@@ -2,9 +2,10 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+cd "$ROOT"
 OUT_DIR=${OUT_DIR:-"$ROOT/results/full"}
 WORK_DIR=${WORK_DIR:-"$ROOT/work/full"}
-ENGINES=${ENGINES:-"fts-engine,bleve,bluge"}
+ENGINES=${ENGINES:-"emys,bleve,bluge"}
 MSMARCO_DIR=${MSMARCO_DIR:-""}
 BENCH_CMD=${BENCH_CMD:-"go run ./cmd/bench"}
 
@@ -13,10 +14,7 @@ mkdir -p "$OUT_DIR" "$WORK_DIR"
 run_bench() {
   name=$1
   shift
-  (
-    cd "$ROOT"
-    sh -c "$BENCH_CMD \"\$@\"" sh "$@" -engines="$ENGINES" -out="$OUT_DIR/$name.json"
-  )
+  sh -c "$BENCH_CMD \"\$@\"" sh "$@" -engines="$ENGINES" -out="$OUT_DIR/$name.json"
 }
 
 if [ -n "$MSMARCO_DIR" ]; then

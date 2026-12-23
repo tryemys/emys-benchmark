@@ -11,7 +11,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/metrics"
+	"github.com/tryemys/emys-benchmarks/internal/metrics"
 )
 
 type scenario struct {
@@ -37,7 +37,7 @@ func run(dir string, w io.Writer) error {
 		return fmt.Errorf("aggregate: list json files: %w", err)
 	}
 	if len(files) == 0 {
-		return fmt.Errorf("aggregate: no JSON files found in %s (run ./benchmarks/scripts/run-suite.sh first or point to a directory with benchmark -out JSON files)", dir)
+		return fmt.Errorf("aggregate: no JSON files found in %s (run ./scripts/run-suite.sh first or point to a directory with benchmark -out JSON files)", dir)
 	}
 	slices.Sort(files)
 

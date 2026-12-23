@@ -1,40 +1,58 @@
-# Benchmarks
+# Emys Benchmarks
 
-Run from **`benchmarks/`** on Linux or macOS with Go 1.25+ unless marked
-**repository root**. Use `-h` on each command for the full flag list.
+Standalone benchmarks using the public API of
+[Emys v2.0.0-alpha.2](https://github.com/tryemys/emys/tree/v2.0.0-alpha.2).
+The synthetic and offline smoke runs need only Go 1.25+ and the files in this
+repository. Run commands from the checkout root on Linux or macOS.
 
 | What to measure | Entry point | Model server |
 |---|---|---|
 | Lexical throughput and relevance across engines | [Quick start](#quick-start) | No |
 | HNSW vs exhaustive cosine search | [Vector search](#cosine-vector-search) | No |
-| Changes to engine internals | [Core benchmarks](#core-search-benchmarks) | No |
+| Index construction and search on bundled vectors | [Offline smoke](#offline-smoke) | No |
 | Wikipedia indexing, commits and text search | [Live indexing](#live-indexing-and-search) | Semantic modes |
 | Embedding speed and top-k agreement | [Slot sweep](#configuration-sweep) | Started by the sweep |
 | Document recall, latency and allocation | [Offline search](#run-search-benchmarks) | Only to generate the dataset |
 
 ## Quick start
 
-Compare `fts-engine`, Bleve and Bluge on deterministic synthetic data:
+Install Git and Go, then download dependencies and verify the build:
+
+```sh
+git clone https://github.com/tryemys/emys-benchmarks.git
+cd emys-benchmarks
+export GOWORK=off
+go mod download
+go build ./...
+go test ./...
+```
+
+Compare Emys, Bleve and Bluge on deterministic synthetic data:
 
 ```sh
 mkdir -p results/local
-go run ./cmd/bench -engines=fts-engine,bleve,bluge \
+go run ./cmd/bench -engines=emys,bleve,bluge \
   -dataset=synthetic -synth-docs=5000 -synth-queries=500 \
   -concurrency=1 -persist=snapshot -k=10 -out=results/local/synthetic.json
+go run ./cmd/aggregate results/local
 ```
 
 For a larger baseline use 100,000 documents and 2,000 queries. Keep the
 dataset, query count, concurrency, warmup and persistence fixed across runs.
 `-out` writes JSON in addition to the summary table.
+Keep lexical JSON files in a separate directory from other reports.
+Use `go run ./cmd/bench -h` for all options.
 
 ### MS MARCO
 
 For natural-language relevance, fetch `collection.tsv`, `queries.dev.small.tsv`
-and `qrels.dev.small.tsv` or point `-msmarco-dir` to an existing copy:
+and `qrels.dev.small.tsv` with `curl`, `tar` and `awk`, or point
+`-msmarco-dir` to an existing copy. The script downloads the full collection
+even when the benchmark reads only a subset.
 
 ```sh
 ./scripts/fetch-msmarco.sh ./data/msmarco
-go run ./cmd/bench -engines=fts-engine,bleve,bluge \
+go run ./cmd/bench -engines=emys,bleve,bluge \
   -dataset=msmarco -msmarco-dir=./data/msmarco \
   -max-docs=100000 -max-queries=2000 -concurrency=1 -k=10
 ```
@@ -49,7 +67,7 @@ measure agreement with the benchmark's query semantics, not human relevance.
 mkdir -p data/wiki
 curl -fL https://dumps.wikimedia.org/simplewiki/latest/simplewiki-latest-pages-articles.xml.bz2 \
   -o data/wiki/simplewiki-latest-pages-articles.xml.bz2
-go run ./cmd/bench -engines=fts-engine,bleve,bluge -dataset=wiki-typed \
+go run ./cmd/bench -engines=emys,bleve,bluge -dataset=wiki-typed \
   -wiki-dump=data/wiki/simplewiki-latest-pages-articles.xml.bz2 \
   -wiki-cache-dir=data/wiki/wiki-typed-cache -max-docs=50000 \
   -typed-queries=200 -query-types=term,and-hh,and-hl,and-hr,or-hh,phrase,prefix \
@@ -62,7 +80,7 @@ Each engine builds once per run, so build metrics are shared by all query classe
 
 ### Lexical settings and metrics
 
-These options affect only `fts-engine`:
+These options affect only Emys:
 
 | Flag | Choices |
 |---|---|
@@ -72,11 +90,19 @@ These options affect only `fts-engine`:
 | `-filter` | `none`, `bloom`, `cuckoo`, `ribbon` |
 | `-persist` | `snapshot` (default), `segment`, `none` (RAM only) |
 
-Compare build time, docs/s, disk size, p50/p95/p99, QPS, Recall@k, nDCG@k
-and MRR. `HEAP(MB)` and `HEAP_OBJS` are retained Go heap deltas after GC,
+Higher docs/s and QPS mean greater throughput. Lower p50/p95/p99 mean
+faster median and tail responses. When judgments are available, higher
+Recall@k means more relevant documents retrieved, nDCG@k rewards ranking
+them near the top, and MRR measures how early the first relevant hit appears.
+`HEAP(MB)` and `HEAP_OBJS` are retained Go heap deltas after GC,
 from before opening the engine to after commit and before warmup. They exclude
 build peaks, mmap, native memory and filesystem cache. For memory comparisons
-run each variant in a separate process.
+run each variant in a separate process. Compare disk usage only for
+comparable persistence settings.
+
+The suite runs synthetic data by default. Set `MSMARCO_DIR` to include
+repeated runs, concurrency and corpus-size comparisons. Relative suite paths
+resolve from the checkout root. Use a fresh `OUT_DIR` for each suite.
 
 ```sh
 MSMARCO_DIR=./data/msmarco ./scripts/run-suite.sh
@@ -93,29 +119,33 @@ go run ./cmd/vector-search -datasets=clustered \
   -max-neighbors=8 -ef-construction=64 -ef-search=32,64 -build-seeds=1
 ```
 
-## Core search benchmarks
+Compare recall at the same `k`, then compare latency for similar recall.
+Increasing `-ef-search` usually trades more work for better recall.
 
-From the **repository root**, compare in-memory fixtures without a dump.
-Use `-suite=all` to include vector access, distance and workspace reuse.
+## Offline smoke
+
+The bundled fixture has two documents and one query with exact results to
+depth 2. Go runs tests from the package directory:
 
 ```sh
-go run ./tools/bench -suite=lexical,semantic -label=before
-# Repeat after the change with identical settings:
-go run ./tools/bench -suite=lexical,semantic -label=after
+go test ./internal/semanticbench -run '^TestRecall$' -v \
+  -bench '^Benchmark(Build|Search)$' -benchmem -benchtime=1x -cpu=1 \
+  -args -dataset=testdata/wiki-v1 -max-results=2
 ```
 
-Each run creates `build/bench/<label>/` with raw `go test -benchmem` output
-and `environment.txt`. Existing directories are never overwritten.
-Defaults: `-benchtime=200ms -count=6`. Use `-benchtime=1x -count=1` for smoke tests.
+Use this to check the pipeline. For performance comparisons, use a larger
+fixed dataset and repeated measurements on the same hardware and Go version.
 
 ## Semantic document search
 
-For online runs, [start llama-server](../integrations/llamacpp/README.md#run)
+For online runs, [start llama-server](https://github.com/tryemys/emys/blob/v2.0.0-alpha.2/integrations/llamacpp/README.md#run)
 and use a Wikipedia **Abstracts** `.xml.gz` shard. The following examples
-share these variables from `benchmarks/`:
+share these variables:
 
 ```sh
-WIKI="$PWD/../demo/data/enwiki-latest-abstract1.xml.gz"
+mkdir -p data/wiki data/semantic work/semantic
+WIKI="$PWD/data/wiki/enwiki-latest-abstract1.xml.gz"
+curl -fL https://dumps.wikimedia.org/enwiki/latest/enwiki-latest-abstract1.xml.gz -o "$WIKI"
 QUERIES="$PWD/internal/semanticbench/testdata/wiki-queries-v1.txt"
 DATA="$PWD/data/semantic/wiki-25k"
 ART="$PWD/work/semantic/wiki-25k-f32-1seg"
@@ -147,7 +177,7 @@ only or `-store` for RAM. Store and profile directories must be new.
   Each commit adds a segment. Account for the segment limit (default 16).
   `-int8` changes the in-memory representation used during construction.
 - `-compact=policy -merge-segments=12 -stale-rows=5000 -max-rebuild-rows=50000`
-  selects one [policy pass](../demo/README.md#semantic-compaction).
+  selects one policy-based compaction pass.
   `-retain=N` enables final pruning after verification. `-profiles` writes
   `cpu.pprof`, `heap.pprof` and `allocs.pprof` around compaction.
 
@@ -227,7 +257,7 @@ go test ./internal/semanticbench -run '^$' -bench '^BenchmarkSearch$' -benchmem 
 - `BenchmarkSearch` excludes preparation and warmup. `2560x` makes ten passes
   over 256 queries per sample. Compare `ns/op`, `B/op` and `allocs/op`.
 
-### Build and storage benchmarks
+### Build benchmarks
 
 Measure construction from prepared vectors:
 
@@ -237,16 +267,10 @@ go test ./internal/semanticbench -run '^$' -bench '^BenchmarkBuild$' \
   -dataset="$DATA" -segments=1 -build-repr=float32
 ```
 
-From the **repository root**, measure [store operations](../pkg/semantic/index/corpus_bench_test.go)
-using the absolute path to the artifact's `store/`:
-
-```sh
-FTS_PERSISTENCE_BENCH_ROOT="$ART/store" \
-  go test ./pkg/semantic/index -run '^$' -bench '^BenchmarkPersistenceCorpus$' \
-  -benchmem -benchtime=1x -cpu=1 -timeout=45m
-```
-
-`heap-live-B` is live Go heap after GC; `B/op` is cumulative allocation.
+`B/op` is cumulative allocation per operation, not retained heap.
 Measure peak RSS in separate processes with `/usr/bin/time -v` on Linux
-(KiB) or `/usr/bin/time -l` on macOS (bytes). Mutations use private copies.
-Use a multi-segment artifact for `Compact`.
+(KiB) or `/usr/bin/time -l` on macOS (bytes).
+
+## License
+
+[MIT](LICENSE). External datasets and model weights have their own terms.
