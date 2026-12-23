@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/vectorsearch"
-	"github.com/dariasmyr/fts-engine/v2/pkg/document"
-	"github.com/dariasmyr/fts-engine/v2/pkg/semantic/index"
-	"github.com/dariasmyr/fts-engine/v2/pkg/vector/hnsw"
+	"github.com/tryemys/emys-benchmarks/internal/vectorsearch"
+	"github.com/tryemys/emys/v2/pkg/document"
+	"github.com/tryemys/emys/v2/pkg/semantic/index"
+	"github.com/tryemys/emys/v2/pkg/vector/hnsw"
 )
 
 var (

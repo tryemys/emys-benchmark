@@ -1,0 +1,47 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+env:
+  GOWORK: "off"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Dependencies
+        run: |
+          go mod tidy -diff
+          go mod verify
+      - run: go build ./...
+      - run: go test -race -shuffle=on ./...
+      - name: Lint
+        run: |
+          go vet ./...
+          test -z "$(gofmt -l adapters cmd internal)"
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.5.0
+          args: --default=none --enable=ineffassign,unused
+      - name: Lexical smoke
+        run: |
+          go run ./cmd/bench -engines=emys,bleve,bluge -dataset=synthetic \
+            -synth-docs=500 -synth-queries=50 -out=results/smoke/synthetic.json
+          go run ./cmd/aggregate results/smoke
+      - name: Vector smoke
+        run: |
+          go run ./cmd/vector-search -datasets=clustered -dimensions=32 \
+            -vectors=1000 -queries=20 -k=10 -max-neighbors=8 \
+            -ef-construction=64 -ef-search=32,64 -build-seeds=1
+      - name: Offline semantic smoke
+        run: |
+          go test ./internal/semanticbench -run '^TestRecall$' \
+            -bench '^Benchmark(Build|Search)$' -benchmem -benchtime=1x -cpu=1 \
+            -args -dataset=testdata/wiki-v1 -max-results=2

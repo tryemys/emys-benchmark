@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/dariasmyr/fts-engine/v2/pkg/embedding"
+	"github.com/tryemys/emys/v2/pkg/embedding"
 )
 
 func TestEmbeddingClientConcurrentCalls(t *testing.T) {

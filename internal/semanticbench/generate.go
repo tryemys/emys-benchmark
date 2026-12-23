@@ -16,10 +16,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/dariasmyr/fts-engine/v2/pkg/document"
-	"github.com/dariasmyr/fts-engine/v2/pkg/embedding"
-	"github.com/dariasmyr/fts-engine/v2/pkg/semantic/encoding"
-	"github.com/dariasmyr/fts-engine/v2/pkg/semantic/service"
+	"github.com/tryemys/emys/v2/pkg/document"
+	"github.com/tryemys/emys/v2/pkg/embedding"
+	"github.com/tryemys/emys/v2/pkg/semantic/encoding"
+	"github.com/tryemys/emys/v2/pkg/semantic/service"
 )
 
 // GenerateDataset embeds source texts and publishes the dataset with its exact answers.

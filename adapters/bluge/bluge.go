@@ -9,9 +9,9 @@ import (
 
 	"github.com/blugelabs/bluge"
 	"github.com/blugelabs/bluge/analysis"
-	blugeanalyzer "github.com/blugelabs/bluge/analysis/analyzer"
+	"github.com/blugelabs/bluge/analysis/analyzer"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/harness"
+	"github.com/tryemys/emys-benchmarks/internal/harness"
 )
 
 type Adapter struct {
@@ -31,7 +31,7 @@ func (a *Adapter) Open(_ context.Context, dir string) error {
 		return fmt.Errorf("reset bluge index dir: %w", err)
 	}
 	a.cfg = bluge.DefaultConfig(a.dir)
-	a.analyzer = blugeanalyzer.NewStandardAnalyzer()
+	a.analyzer = analyzer.NewStandardAnalyzer()
 	w, err := bluge.OpenWriter(a.cfg)
 	if err != nil {
 		return fmt.Errorf("bluge.OpenWriter: %w", err)

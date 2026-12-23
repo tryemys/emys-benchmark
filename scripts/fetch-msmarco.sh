@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 
-DEST=${1:-./data/msmarco}
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+DEST=${1:-"$ROOT/data/msmarco"}
 
 mkdir -p "$DEST"
 

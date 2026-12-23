@@ -13,7 +13,7 @@ import (
 	"strings"
 	"syscall"
 
-	vectorann "github.com/dariasmyr/fts-engine/v2/benchmarks/internal/vectorsearch"
+	"github.com/tryemys/emys-benchmarks/internal/vectorsearch"
 )
 
 func main() {
@@ -34,7 +34,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 
-	report, err := vectorann.Run(ctx, config)
+	report, err := vectorsearch.Run(ctx, config)
 	if err != nil {
 		return err
 	}
@@ -46,7 +46,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		if err != nil {
 			return fmt.Errorf("vector-search: create JSON output: %w", err)
 		}
-		if err := vectorann.WriteJSON(file, report); err != nil {
+		if err := vectorsearch.WriteJSON(file, report); err != nil {
 			_ = file.Close()
 			return fmt.Errorf("vector-search: write JSON output: %w", err)
 		}
@@ -55,13 +55,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		}
 	}
 	if format == "json" {
-		return vectorann.WriteJSON(stdout, report)
+		return vectorsearch.WriteJSON(stdout, report)
 	}
-	return vectorann.WriteTable(stdout, report)
+	return vectorsearch.WriteTable(stdout, report)
 }
 
-func parseFlags(args []string, stderr io.Writer) (vectorann.Config, string, string, error) {
-	defaults := vectorann.DefaultConfig()
+func parseFlags(args []string, stderr io.Writer) (vectorsearch.Config, string, string, error) {
+	defaults := vectorsearch.DefaultConfig()
 	flags := flag.NewFlagSet("vector-search", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.Usage = func() {
@@ -87,37 +87,37 @@ func parseFlags(args []string, stderr io.Writer) (vectorann.Config, string, stri
 	format := flags.String("format", "table", "stdout format: table or json")
 	output := flags.String("out", "", "optional JSON output file")
 	if err := flags.Parse(args); err != nil {
-		return vectorann.Config{}, "", "", err
+		return vectorsearch.Config{}, "", "", err
 	}
 	if flags.NArg() != 0 {
-		return vectorann.Config{}, "", "", fmt.Errorf("vector-search: unexpected positional arguments: %s", strings.Join(flags.Args(), " "))
+		return vectorsearch.Config{}, "", "", fmt.Errorf("vector-search: unexpected positional arguments: %s", strings.Join(flags.Args(), " "))
 	}
 
 	config := defaults
 	var err error
 	config.DatasetKinds, err = parseKinds(*datasets)
 	if err != nil {
-		return vectorann.Config{}, "", "", err
+		return vectorsearch.Config{}, "", "", err
 	}
 	config.MaxNeighbors, err = parseInts(*neighbors)
 	if err != nil {
-		return vectorann.Config{}, "", "", fmt.Errorf("vector-search: max-neighbors: %w", err)
+		return vectorsearch.Config{}, "", "", fmt.Errorf("vector-search: max-neighbors: %w", err)
 	}
 	config.EfConstruction, err = parseInts(*efConstruction)
 	if err != nil {
-		return vectorann.Config{}, "", "", fmt.Errorf("vector-search: ef-construction: %w", err)
+		return vectorsearch.Config{}, "", "", fmt.Errorf("vector-search: ef-construction: %w", err)
 	}
 	config.EfSearch, err = parseInts(*efSearch)
 	if err != nil {
-		return vectorann.Config{}, "", "", fmt.Errorf("vector-search: ef-search: %w", err)
+		return vectorsearch.Config{}, "", "", fmt.Errorf("vector-search: ef-search: %w", err)
 	}
 	config.BuildSeeds, err = parseUint64s(*seeds)
 	if err != nil {
-		return vectorann.Config{}, "", "", fmt.Errorf("vector-search: build-seeds: %w", err)
+		return vectorsearch.Config{}, "", "", fmt.Errorf("vector-search: build-seeds: %w", err)
 	}
 	config.FilterSelectivities, err = parseFloat64s(*filterSelectivities)
 	if err != nil {
-		return vectorann.Config{}, "", "", fmt.Errorf("vector-search: filter-selectivities: %w", err)
+		return vectorsearch.Config{}, "", "", fmt.Errorf("vector-search: filter-selectivities: %w", err)
 	}
 	config.Dimensions = *dimensions
 	config.VectorCount = *vectors
@@ -132,18 +132,18 @@ func parseFlags(args []string, stderr io.Writer) (vectorann.Config, string, stri
 		config.VisitLimit = config.VectorCount
 	}
 	if *format != "table" && *format != "json" {
-		return vectorann.Config{}, "", "", fmt.Errorf("vector-search: unknown format %q", *format)
+		return vectorsearch.Config{}, "", "", fmt.Errorf("vector-search: unknown format %q", *format)
 	}
 	return config, *format, strings.TrimSpace(*output), nil
 }
 
-func parseKinds(value string) ([]vectorann.DatasetKind, error) {
+func parseKinds(value string) ([]vectorsearch.DatasetKind, error) {
 	parts := splitCSV(value)
-	kinds := make([]vectorann.DatasetKind, 0, len(parts))
+	kinds := make([]vectorsearch.DatasetKind, 0, len(parts))
 	for _, part := range parts {
-		kind := vectorann.DatasetKind(part)
+		kind := vectorsearch.DatasetKind(part)
 		switch kind {
-		case vectorann.DatasetUniform, vectorann.DatasetClustered, vectorann.DatasetDuplicate:
+		case vectorsearch.DatasetUniform, vectorsearch.DatasetClustered, vectorsearch.DatasetDuplicate:
 			kinds = append(kinds, kind)
 		default:
 			return nil, fmt.Errorf("vector-search: unknown dataset %q", part)
@@ -201,7 +201,7 @@ func splitCSV(value string) []string {
 	return parts
 }
 
-func joinKinds(values []vectorann.DatasetKind) string {
+func joinKinds(values []vectorsearch.DatasetKind) string {
 	parts := make([]string, len(values))
 	for i, value := range values {
 		parts[i] = string(value)

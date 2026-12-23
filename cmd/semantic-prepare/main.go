@@ -9,7 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/semanticbench"
+	"github.com/tryemys/emys-benchmarks/internal/semanticbench"
 )
 
 func main() {

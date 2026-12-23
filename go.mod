@@ -1,12 +1,11 @@
-module github.com/dariasmyr/fts-engine/v2/benchmarks
+module github.com/tryemys/emys-benchmarks
 
 go 1.25.0
 
 require (
 	github.com/blevesearch/bleve/v2 v2.4.4
 	github.com/blugelabs/bluge v0.2.2
-	github.com/dariasmyr/fts-engine/integrations/llamacpp v0.0.0
-	github.com/dariasmyr/fts-engine/v2 v2.0.0
+	github.com/tryemys/emys/v2 v2.0.0-alpha.2
 )
 
 require (
@@ -46,7 +45,3 @@ require (
 	golang.org/x/sys v0.13.0 // indirect
 	golang.org/x/text v0.8.0 // indirect
 )
-
-replace github.com/dariasmyr/fts-engine/v2 => ../
-
-replace github.com/dariasmyr/fts-engine/integrations/llamacpp v0.0.0 => ../integrations/llamacpp

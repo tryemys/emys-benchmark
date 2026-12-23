@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/dariasmyr/fts-engine/integrations/llamacpp"
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/semanticbench"
+	"github.com/tryemys/emys-benchmarks/internal/semanticbench"
+	"github.com/tryemys/emys/v2/integrations/llamacpp"
 )
 
 func main() {

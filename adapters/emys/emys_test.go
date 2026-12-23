@@ -1,10 +1,10 @@
-package ftsengine
+package emys
 
 import (
 	"context"
 	"testing"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/harness"
+	"github.com/tryemys/emys-benchmarks/internal/harness"
 )
 
 func TestSearchTreatsMSMARCOQueryAsPlainText(t *testing.T) {

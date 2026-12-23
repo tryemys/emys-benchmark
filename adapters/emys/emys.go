@@ -1,4 +1,4 @@
-package ftsengine
+package emys
 
 import (
 	"context"
@@ -7,15 +7,15 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/dariasmyr/fts-engine/v2/pkg/document"
+	"github.com/tryemys/emys/v2/pkg/document"
 
-	"github.com/dariasmyr/fts-engine/v2/pkg/fts"
-	ftspersist "github.com/dariasmyr/fts-engine/v2/pkg/fts/persistence"
-	"github.com/dariasmyr/fts-engine/v2/pkg/ftsbuiltin"
-	"github.com/dariasmyr/fts-engine/v2/pkg/ftspreset"
-	"github.com/dariasmyr/fts-engine/v2/pkg/textproc"
+	"github.com/tryemys/emys/v2/pkg/fts"
+	"github.com/tryemys/emys/v2/pkg/fts/persistence"
+	"github.com/tryemys/emys/v2/pkg/ftsbuiltin"
+	"github.com/tryemys/emys/v2/pkg/ftspreset"
+	"github.com/tryemys/emys/v2/pkg/textproc"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/harness"
+	"github.com/tryemys/emys-benchmarks/internal/harness"
 )
 
 type Config struct {
@@ -72,7 +72,7 @@ func (c Config) withDefaults() Config {
 	return c
 }
 
-func (a *Adapter) Name() string { return "fts-engine" }
+func (a *Adapter) Name() string { return "emys" }
 
 func (a *Adapter) Open(_ context.Context, dir string) error {
 	index, err := ftsbuiltin.BuildIndex(a.cfg.Index)
@@ -264,11 +264,11 @@ func (a *Adapter) saveSnapshot() error {
 	if err != nil {
 		return fmt.Errorf("register snapshot codecs: %w", err)
 	}
-	paths := ftspersist.SnapshotPaths{IndexPath: filepath.Join(a.workDir, "default.index.fidx")}
+	paths := persistence.SnapshotPaths{IndexPath: filepath.Join(a.workDir, "default.index.fidx")}
 	if a.cfg.Filter != "none" && a.cfg.Filter != "" {
 		paths.FilterPath = filepath.Join(a.workDir, "default.filter.fidx")
 	}
-	if err := ftspersist.SaveSnapshot(paths, a.svc, a.cfg.Index, filterCodecName(a.cfg.Filter), ftspersist.SaveOptions{Registry: registry}); err != nil {
+	if err := persistence.SaveSnapshot(paths, a.svc, a.cfg.Index, filterCodecName(a.cfg.Filter), persistence.SaveOptions{Registry: registry}); err != nil {
 		return fmt.Errorf("save snapshot: %w", err)
 	}
 	size, err := pathSize(a.workDir)
@@ -288,7 +288,7 @@ func (a *Adapter) saveSegment() error {
 	if err := os.MkdirAll(segmentDir, 0o755); err != nil {
 		return fmt.Errorf("create segment dir: %w", err)
 	}
-	if err := ftspersist.SaveSegment(context.Background(), ftspersist.SegmentPaths{Dir: segmentDir}, a.svc, filterCodecName(a.cfg.Filter), ftspersist.SaveOptions{Registry: registry}); err != nil {
+	if err := persistence.SaveSegment(context.Background(), persistence.SegmentPaths{Dir: segmentDir}, a.svc, filterCodecName(a.cfg.Filter), persistence.SaveOptions{Registry: registry}); err != nil {
 		return fmt.Errorf("save segment: %w", err)
 	}
 	size, err := pathSize(segmentDir)

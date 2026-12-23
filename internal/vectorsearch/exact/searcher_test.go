@@ -8,8 +8,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/vectorsearch/exact"
-	"github.com/dariasmyr/fts-engine/v2/pkg/vector"
+	"github.com/tryemys/emys-benchmarks/internal/vectorsearch/exact"
+	"github.com/tryemys/emys/v2/pkg/vector"
 )
 
 func TestNewCopiesCompleteVectorSet(t *testing.T) {

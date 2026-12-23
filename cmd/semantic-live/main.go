@@ -13,13 +13,13 @@ import (
 	"syscall"
 	"unicode/utf8"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/llamaflags"
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/semanticbench"
-	"github.com/dariasmyr/fts-engine/v2/pkg/embedding"
-	"github.com/dariasmyr/fts-engine/v2/pkg/semantic/index"
-	"github.com/dariasmyr/fts-engine/v2/pkg/semantic/service"
-	"github.com/dariasmyr/fts-engine/v2/pkg/vector"
-	"github.com/dariasmyr/fts-engine/v2/pkg/vector/hnsw"
+	"github.com/tryemys/emys-benchmarks/internal/llamaflags"
+	"github.com/tryemys/emys-benchmarks/internal/semanticbench"
+	"github.com/tryemys/emys/v2/pkg/embedding"
+	"github.com/tryemys/emys/v2/pkg/semantic/index"
+	"github.com/tryemys/emys/v2/pkg/semantic/service"
+	"github.com/tryemys/emys/v2/pkg/vector"
+	"github.com/tryemys/emys/v2/pkg/vector/hnsw"
 )
 
 func main() {

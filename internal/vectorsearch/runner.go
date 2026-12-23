@@ -7,9 +7,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/dariasmyr/fts-engine/v2/benchmarks/internal/vectorsearch/exact"
-	"github.com/dariasmyr/fts-engine/v2/pkg/vector"
-	"github.com/dariasmyr/fts-engine/v2/pkg/vector/hnsw"
+	"github.com/tryemys/emys-benchmarks/internal/vectorsearch/exact"
+	"github.com/tryemys/emys/v2/pkg/vector"
+	"github.com/tryemys/emys/v2/pkg/vector/hnsw"
 )
 
 const (
