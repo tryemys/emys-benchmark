@@ -11,7 +11,6 @@ repository. Run commands from the checkout root on Linux or macOS.
 | HNSW vs exhaustive cosine search | [Vector search](#cosine-vector-search) | No |
 | Index construction and search on bundled vectors | [Offline smoke](#offline-smoke) | No |
 | Wikipedia indexing, commits and text search | [Live indexing](#live-indexing-and-search) | Semantic modes |
-| Embedding speed and top-k agreement | [Slot sweep](#configuration-sweep) | Started by the sweep |
 | Document recall, latency and allocation | [Offline search](#run-search-benchmarks) | Only to generate the dataset |
 
 ## Quick start
@@ -187,28 +186,6 @@ includes durable publication. `IndexTime` includes intermediate pruning.
 `DocumentEmbed` and `QueryEmbed` report calls, texts, bytes and latency.
 Calls overlap across workers: do not sum them to estimate wall time.
 `SearchTime` includes query embedding. For isolated search use `BenchmarkSearch`.
-
-### Configuration sweep
-
-Freeze a small reference once, optionally with a serial server
-(`--parallel 1 --ctx-size 4096`). Use the same GGUF, input files and prefixes.
-The sweep starts a temporary server for each trailing slot count on a free port.
-`-context` is per sequence; the command multiplies it by the slot count.
-
-```sh
-REF="$PWD/work/embedding-reference"
-GGUF=/path/to/bge-m3.gguf
-go run ./cmd/semantic-dataset -wiki="$WIKI" -queries="$QUERIES" \
-  -limit=768 -depth=10 -dataset="$REF"
-go run ./cmd/semantic-sweep -gguf="$GGUF" -port=8081 -context=4096 -ubatch=4096 \
-  -reference="$REF" -wiki="$WIKI" -queries="$QUERIES" \
-  -workers=2 -embed-batch=32 -count=3 4 8 16 24 32 64
-```
-
-Pass `-server=/path/to/llama-server` if needed. Each JSON record reports
-encoding throughput, minimum cosine, first-result matches (out of `Queries`)
-and top-k overlap (out of `Queries*K`). This measures agreement before HNSW,
-not absolute relevance. Both vector sets must fit in memory.
 
 ### Generate a dataset
 

@@ -13,7 +13,6 @@
 /semantic-dataset
 /semantic-live
 /semantic-prepare
-/semantic-sweep
 /vector-search
 *.gguf
 *.fidx
