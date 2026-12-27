@@ -10,6 +10,7 @@ import (
 
 	"github.com/tryemys/emys-benchmarks/internal/harness"
 	"github.com/tryemys/emys-benchmarks/internal/metrics"
+	"github.com/tryemys/emys/v2/pkg/chunk"
 	"github.com/tryemys/emys/v2/pkg/document"
 	"github.com/tryemys/emys/v2/pkg/embedding"
 	"github.com/tryemys/emys/v2/pkg/fts"
@@ -18,6 +19,8 @@ import (
 	"github.com/tryemys/emys/v2/pkg/semantic/index"
 	"github.com/tryemys/emys/v2/pkg/semantic/service"
 	"github.com/tryemys/emys/v2/pkg/textproc"
+	"github.com/tryemys/emys/v2/pkg/vector"
+	"github.com/tryemys/emys/v2/pkg/vector/hnsw"
 )
 
 type LiveOptions struct {
@@ -44,8 +47,22 @@ type Checkpoint struct {
 	Batch, Commit, Prune time.Duration
 }
 
+type LiveParameters struct {
+	Workers, Batch            int
+	DocumentBatch, EmbedBatch int
+	Chunking                  chunk.Config
+	Build                     hnsw.BuildConfig
+	Representation            vector.Representation
+	Search                    service.SearchOptions
+	Persistent, Compact       bool
+	Policy                    *index.CompactionPolicy `json:",omitempty"`
+	Retain                    int
+}
+
 type LiveReport struct {
-	Lexical                                     *LexicalReport `json:",omitempty"`
+	Lexical                                     *LexicalReport   `json:",omitempty"`
+	Model                                       *embedding.Model `json:",omitempty"`
+	Parameters                                  *LiveParameters  `json:",omitempty"`
 	Documents, Queries, Hits, Errors            int
 	DocumentEmbed, QueryEmbed                   metrics.EmbedStats
 	Checkpoints                                 []Checkpoint
@@ -74,6 +91,16 @@ func RunWiki(ctx context.Context, path string, limit int, queries []string, clie
 	}
 	if client != nil && (opts.Workers < 1 || opts.Batch < 1 || opts.Retain < 0) {
 		return report, errors.New("workers and batch must be positive; retention cannot be negative")
+	}
+	if client != nil {
+		model := client.Model()
+		report.Model = &model
+		report.Parameters = &LiveParameters{
+			Workers: opts.Workers, Batch: opts.Batch, DocumentBatch: opts.DocumentBatch, EmbedBatch: opts.EmbedBatch,
+			Chunking: opts.Config.Pipeline.Chunking, Build: opts.Config.Index.Build,
+			Representation: opts.Config.Index.Representation, Search: opts.Search,
+			Persistent: opts.Config.Persistence != nil, Compact: opts.Compact, Policy: opts.Policy, Retain: opts.Retain,
+		}
 	}
 	var pages []wikiPage
 	if err := visitWiki(ctx, path, limit, func(page wikiPage) error {

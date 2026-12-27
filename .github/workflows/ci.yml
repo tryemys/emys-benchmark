@@ -40,6 +40,13 @@ jobs:
           go run ./cmd/vector-search -datasets=clustered -dimensions=32 \
             -vectors=1000 -queries=20 -k=10 -max-neighbors=8 \
             -ef-construction=64 -ef-search=32,64 -build-seeds=1
+      - name: Semantic CLI smoke without llama-server
+        run: |
+          go run github.com/tryemys/emys/v2/integrations/llamacpp/cmd/emys-models -h
+          wiki="$RUNNER_TEMP/wiki.xml.gz"
+          echo '<feed><doc><title>Tree</title><abstract>Oak</abstract></doc></feed>' | gzip > "$wiki"
+          go run ./cmd/semantic-live -mode=lexical -wiki="$wiki" -limit=1 -llama-url=invalid \
+            | jq -e '.Lexical.Documents == 1 and .Errors == 0 and .Model == null'
       - name: Offline semantic smoke
         run: |
           go test ./internal/semanticbench -run '^TestRecall$' \

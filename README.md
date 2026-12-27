@@ -1,7 +1,7 @@
 # Emys Benchmarks
 
 Standalone benchmarks using the public API of
-[Emys v2.0.0-alpha.2](https://github.com/tryemys/emys/tree/v2.0.0-alpha.2).
+[Emys v2.0.0-alpha.4](https://github.com/tryemys/emys/tree/v2.0.0-alpha.4).
 The synthetic and offline smoke runs need only Go 1.25+ and the files in this
 repository. Run commands from the checkout root on Linux or macOS.
 
@@ -137,23 +137,61 @@ fixed dataset and repeated measurements on the same hardware and Go version.
 
 ## Semantic document search
 
-For online runs, [start llama-server](https://github.com/tryemys/emys/blob/v2.0.0-alpha.2/integrations/llamacpp/README.md#run)
-and use a Wikipedia **Abstracts** `.xml.gz` shard. The following examples
-share these variables:
+Use a Wikipedia **Abstracts** `.xml.gz` shard. For lexical indexing you only
+need `WIKI`. Set it to an existing shard or download one:
 
 ```sh
 mkdir -p data/wiki data/semantic work/semantic
 WIKI="$PWD/data/wiki/enwiki-latest-abstract1.xml.gz"
-curl -fL https://dumps.wikimedia.org/enwiki/latest/enwiki-latest-abstract1.xml.gz -o "$WIKI"
+test -s "$WIKI" || curl -fL https://dumps.wikimedia.org/enwiki/latest/enwiki-latest-abstract1.xml.gz -o "$WIKI"
 QUERIES="$PWD/internal/semanticbench/testdata/wiki-queries-v1.txt"
 DATA="$PWD/data/semantic/wiki-25k"
 ART="$PWD/work/semantic/wiki-25k-f32-1seg"
 ```
 
-`semantic-live` and `semantic-dataset` use `-llama-url=http://127.0.0.1:8080`
-by default. Set `-llama-revision` for an alias without a digest. Optional checks:
-`-model=bge-m3 -dimensions=1024 -context-tokens=4096`. Set `-document-prefix`
-and `-query-prefix` if required. Keep weights and alias fixed throughout.
+### Connect to a model
+
+For online runs, [start llama-server](https://github.com/tryemys/emys/blob/v2.0.0-alpha.4/integrations/llamacpp/README.md#starting-llama-server)
+separately, either directly or in router mode. Weights stay on the server.
+To [choose a model](https://github.com/tryemys/emys/blob/v2.0.0-alpha.4/integrations/llamacpp/README.md#choosing-a-model),
+list the IDs using the Emys version pinned in `go.mod`:
+
+```sh
+URL="${LLAMA_URL:-http://127.0.0.1:8080}"
+go run github.com/tryemys/emys/v2/integrations/llamacpp/cmd/emys-models -llama-url "$URL"
+```
+
+Use the **exact ID** in both commands below. Omit `-model` only when the
+server lists a single model. An explicit `-model=` is invalid.
+
+```sh
+MODEL=bge-m3
+DOCUMENT_PREFIX=''
+QUERY_PREFIX=''
+```
+
+For models that require [instructions](https://github.com/tryemys/emys/blob/v2.0.0-alpha.4/integrations/llamacpp/README.md#model-configuration),
+set both prefixes explicitly. For example, if the listed ID is
+`nomic-embed-text-v1.5.f16`, use:
+
+```sh
+MODEL=nomic-embed-text-v1.5.f16
+DOCUMENT_PREFIX='search_document: '
+QUERY_PREFIX='search_query: '
+```
+
+Preserve the trailing spaces. Both flags default to empty; `-query-prefix=`
+clears just the query prefix. When migrating from a YAML configuration, copy
+`document_prefix` and `query_prefix` into these variables. Neither command
+loads a profile or infers prefixes from the ID.
+
+Emys discovers dimensions, context and revision from `GET /v1/models`.
+If discovery reports missing metadata, check the listed fields in that
+response and the llama-server build. The `meta:v1:` revision fingerprints
+metadata, not weight contents. When changing weights, pooling or tokenization,
+use a new alias and generate a fresh dataset in a new directory. Keep old
+exports intact and compare only runs with the same model identity and exact
+prefixes, including empty ones.
 
 ### Live indexing and search
 
@@ -161,6 +199,8 @@ and `-query-prefix` if required. Keep weights and alias fixed throughout.
 run=$(mktemp -d)
 go run ./cmd/semantic-live -mode=lexical -wiki="$WIKI" -limit=32
 go run ./cmd/semantic-live -mode=both -wiki="$WIKI" -queries="$QUERIES" \
+  -llama-url="$URL" -model="$MODEL" \
+  -document-prefix="$DOCUMENT_PREFIX" -query-prefix="$QUERY_PREFIX" \
   -workers=2 -document-batch=32 -embed-batch=32 -limit=4096 -batch=2048 \
   -store="$run/store"
 ```
@@ -180,6 +220,11 @@ only or `-store` for RAM. Store and profile directories must be new.
   `-retain=N` enables final pruning after verification. `-profiles` writes
   `cpu.pprof`, `heap.pprof` and `allocs.pprof` around compaction.
 
+Discovery runs before measurement. A probe may load weights into memory.
+There is no separate warmup batch: the first working batch is measured.
+Diagnostics go to stderr. The JSON report on stdout includes `Model` and
+`Parameters` for semantic runs.
+
 Check exit status and `Errors` first. JSON durations are nanoseconds, sizes
 are bytes. `BatchTime` covers preparation, embedding and staging. `CommitTime`
 includes durable publication. `IndexTime` includes intermediate pruning.
@@ -195,11 +240,16 @@ once. Use a new destination. Keep the dataset hash fixed across variants.
 
 ```sh
 go run ./cmd/semantic-dataset -wiki="$WIKI" -queries="$QUERIES" \
+  -llama-url="$URL" -model="$MODEL" \
+  -document-prefix="$DOCUMENT_PREFIX" -query-prefix="$QUERY_PREFIX" \
   -dataset="$DATA" -limit=25000 -depth=100
 ```
 
-For a smoke test use `-limit=32 -depth=20`. If you already have `dataset.json`
-or a prepared `artifact.json`, the remaining steps need no model or dump.
+For a smoke test use `-limit=32 -depth=20`. The command records the resolved
+model in `source.json`, checks it again before publication and prints the
+dataset hash on success. A changed model aborts the export. Existing datasets,
+including those with older revisions, and prepared artifacts can be used
+offline without a model or dump.
 
 ### Prepare an index
 

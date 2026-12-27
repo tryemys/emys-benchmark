@@ -26,6 +26,7 @@ type source struct {
 	Model          string       `json:"model"`
 	Revision       string       `json:"revision"`
 	Dimensions     int          `json:"dimensions"`
+	ContextTokens  int          `json:"context_tokens"`
 	QueryLengths   []int        `json:"query_lengths"`
 }
 

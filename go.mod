@@ -5,7 +5,7 @@ go 1.25.0
 require (
 	github.com/blevesearch/bleve/v2 v2.4.4
 	github.com/blugelabs/bluge v0.2.2
-	github.com/tryemys/emys/v2 v2.0.0-alpha.2
+	github.com/tryemys/emys/v2 v2.0.0-alpha.4
 )
 
 require (
